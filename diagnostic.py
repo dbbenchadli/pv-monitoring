@@ -15,6 +15,8 @@ nbr_ok = 0
 
 if PUISSANCE_CRETE <= 0:
     raise ValueError("PUISSANCE_CRETE doit être positive")
+elif sum(irradiation) == 0:
+    raise ValueError("Irradiation nulle sur toute la période")
 
 for i in range(len(production)):
     if irradiation[i] > 0:
@@ -38,17 +40,29 @@ for i in range(len(production)):
         PR.append(None)
         print(jours[i], " : irradiation manquante, PR inconnu")
 
-pr_semaine = sum(production) / (PUISSANCE_CRETE * sum(irradiation))
-pr_hors_panne = sum(production_hors_panne) / (PUISSANCE_CRETE * sum(irradiation_hors_panne))
-energie_perdue = (pr_hors_panne - pr_semaine) * (PUISSANCE_CRETE * sum(irradiation))
-
-
 print("\n--- BILAN DE LA SEMAINE ---")
 print("Nombre de jours de PANNES : ", nbr_panne)
 print("Nombre de jours de PR Faible : ", nbr_faible)
 print("Nombre de jours de PR Ok : ", nbr_ok)
+
+pr_semaine = sum(production) / (PUISSANCE_CRETE * sum(irradiation))
 print("PR de la semaine :", round(pr_semaine, 2))
-print("PR hors panne :", round(pr_hors_panne, 2))
+
+pr_hors_panne = None
+energie_perdue = None
+
+if sum(irradiation_hors_panne) > 0:
+    pr_hors_panne = sum(production_hors_panne) / (PUISSANCE_CRETE * sum(irradiation_hors_panne))
+if pr_hors_panne is not None:
+    energie_perdue = (pr_hors_panne - pr_semaine) * (PUISSANCE_CRETE * sum(irradiation))
+    print("PR hors panne :", round(pr_hors_panne, 2))
+else:
+    print("PR hors panne : non calculable")
+
 print("Energie totale : ", round(sum(production), 2), " kWh")
 print("Les jours de PANNE : ", jours_panne)
-print("Energie perdue estimée (bonus) : ", round(energie_perdue, 2), " kWh")
+
+if energie_perdue is not None:
+    print("Energie perdue estimée (bonus) : ", round(energie_perdue, 2), " kWh")
+else:
+    print("Energie perdue estimée (bonus) : non calculable")
