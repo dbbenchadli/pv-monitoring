@@ -21,6 +21,16 @@ def calculer_pr(energie_kwh, irradiation_kwh_m2, puissance_crete_kwc):
     pr = G_STC * energie_kwh / (irradiation_kwh_m2 * puissance_crete_kwc)
     return pr
 
+def classer_jour(production_kwh, irradiation_kwh_m2, pr, seuil_pr):
+        if pr is None:
+            return "INCONNU"
+        if production_kwh == 0 and irradiation_kwh_m2 > 1:
+            return "PANNE"
+        elif pr < seuil_pr:
+            return "PR faible"
+        else:
+            return "OK"
+
 
 if PUISSANCE_CRETE <= 0:
     raise ValueError("PUISSANCE_CRETE doit être positive")
@@ -31,17 +41,18 @@ for i in range(len(production)):
     if irradiation[i] > 0:
         PR.append(calculer_pr(production[i], irradiation[i], PUISSANCE_CRETE))
         print(jours[i], " : ", production[i], "PR = ", round(PR[i], 2))
-        if production[i] == 0 and irradiation[i] > 1:
-            print("PANNE")
+        class_jour = classer_jour(production[i], irradiation[i], PR[i], SEUIL_PR)
+        if class_jour == "PANNE":
+            print(class_jour)
             jours_panne.append(jours[i])
             nbr_panne = nbr_panne + 1
-        elif PR[i] < SEUIL_PR:
-            print("PR faible")
+        elif class_jour == "PR faible":
+            print(class_jour)
             production_hors_panne.append(production[i])
             irradiation_hors_panne.append(irradiation[i])
             nbr_faible = nbr_faible + 1
         else:
-            print("Ok")
+            print(class_jour)
             production_hors_panne.append(production[i])
             irradiation_hors_panne.append(irradiation[i])
             nbr_ok = nbr_ok + 1
