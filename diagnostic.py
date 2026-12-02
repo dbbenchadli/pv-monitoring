@@ -31,6 +31,12 @@ def classer_jour(production_kwh, irradiation_kwh_m2, pr, seuil_pr):
         else:
             return "OK"
 
+def calculer_energie_perdue(pr_hors_panne, irradiation_panne, puissance_crete_kWc):
+    if pr_hors_panne is None:
+        return None
+    energie_perdue = pr_hors_panne * puissance_crete_kWc * irradiation_panne/G_STC
+    return energie_perdue
+
 
 if PUISSANCE_CRETE <= 0:
     raise ValueError("PUISSANCE_CRETE doit être positive")
@@ -41,18 +47,18 @@ for i in range(len(production)):
     if irradiation[i] > 0:
         PR.append(calculer_pr(production[i], irradiation[i], PUISSANCE_CRETE))
         print(jours[i], " : ", production[i], "PR = ", round(PR[i], 2))
-        class_jour = classer_jour(production[i], irradiation[i], PR[i], SEUIL_PR)
-        if class_jour == "PANNE":
-            print(class_jour)
+        etat = classer_jour(production[i], irradiation[i], PR[i], SEUIL_PR)
+        if etat == "PANNE":
+            print(etat)
             jours_panne.append(jours[i])
             nbr_panne = nbr_panne + 1
-        elif class_jour == "PR faible":
-            print(class_jour)
+        elif etat == "PR faible":
+            print(etat)
             production_hors_panne.append(production[i])
             irradiation_hors_panne.append(irradiation[i])
             nbr_faible = nbr_faible + 1
         else:
-            print(class_jour)
+            print(etat)
             production_hors_panne.append(production[i])
             irradiation_hors_panne.append(irradiation[i])
             nbr_ok = nbr_ok + 1
@@ -73,17 +79,14 @@ energie_perdue = None
 
 if sum(irradiation_hors_panne) > 0:
     pr_hors_panne = calculer_pr(
-        sum(production_hors_panne), sum(irradiation_hors_panne), PUISSANCE_CRETE
-    )
-if pr_hors_panne is not None:
-    energie_perdue = (pr_hors_panne - pr_semaine) * (PUISSANCE_CRETE * sum(irradiation))/G_STC
-    print("PR hors panne :", round(pr_hors_panne, 2))
-else:
-    print("PR hors panne : non calculable")
+        sum(production_hors_panne), sum(irradiation_hors_panne), PUISSANCE_CRETE    )
+
 
 print("Energie totale : ", round(sum(production), 2), " kWh")
 print("Les jours de PANNE : ", jours_panne)
 
+irradiation_panne = sum(irradiation)-sum(irradiation_hors_panne)
+energie_perdue = calculer_energie_perdue(pr_hors_panne, irradiation_panne, PUISSANCE_CRETE)
 if energie_perdue is not None:
     print("Energie perdue estimée (bonus) : ", round(energie_perdue, 2), " kWh")
 else:
