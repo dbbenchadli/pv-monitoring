@@ -1,6 +1,7 @@
 # Constantes (convention : en MAJUSCULES)
 PUISSANCE_CRETE = 1500  # kWc
 SEUIL_PR = 0.80  # en dessous : performance faible
+G_STC = 1 # kW/m², éclairement de référence STC
 
 jours = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
 production = [7600.0, 7291.7, 0.0, 7929.2, 7029.2, 8395.8, 8133.3]  # kWh
@@ -13,6 +14,14 @@ nbr_panne = 0
 nbr_faible = 0
 nbr_ok = 0
 
+
+def calculer_pr(energie_kwh, irradiation_kwh_m2, puissance_crete_kwc):
+    if irradiation_kwh_m2 <= 0:
+        return None
+    pr = G_STC * energie_kwh / (irradiation_kwh_m2 * puissance_crete_kwc)
+    return pr
+
+
 if PUISSANCE_CRETE <= 0:
     raise ValueError("PUISSANCE_CRETE doit être positive")
 elif sum(irradiation) == 0:
@@ -20,8 +29,8 @@ elif sum(irradiation) == 0:
 
 for i in range(len(production)):
     if irradiation[i] > 0:
-        PR.append(round(production[i] / (PUISSANCE_CRETE * irradiation[i]), 2))
-        print(jours[i], " : ", production[i], "PR = ", PR[i])
+        PR.append(calculer_pr(production[i], irradiation[i], PUISSANCE_CRETE))
+        print(jours[i], " : ", production[i], "PR = ", round(PR[i], 2))
         if production[i] == 0 and irradiation[i] > 1:
             print("PANNE")
             jours_panne.append(jours[i])
@@ -45,16 +54,18 @@ print("Nombre de jours de PANNES : ", nbr_panne)
 print("Nombre de jours de PR Faible : ", nbr_faible)
 print("Nombre de jours de PR Ok : ", nbr_ok)
 
-pr_semaine = sum(production) / (PUISSANCE_CRETE * sum(irradiation))
+pr_semaine = calculer_pr(sum(production), sum(irradiation), PUISSANCE_CRETE)
 print("PR de la semaine :", round(pr_semaine, 2))
 
 pr_hors_panne = None
 energie_perdue = None
 
 if sum(irradiation_hors_panne) > 0:
-    pr_hors_panne = sum(production_hors_panne) / (PUISSANCE_CRETE * sum(irradiation_hors_panne))
+    pr_hors_panne = calculer_pr(
+        sum(production_hors_panne), sum(irradiation_hors_panne), PUISSANCE_CRETE
+    )
 if pr_hors_panne is not None:
-    energie_perdue = (pr_hors_panne - pr_semaine) * (PUISSANCE_CRETE * sum(irradiation))
+    energie_perdue = (pr_hors_panne - pr_semaine) * (PUISSANCE_CRETE * sum(irradiation))/G_STC
     print("PR hors panne :", round(pr_hors_panne, 2))
 else:
     print("PR hors panne : non calculable")
