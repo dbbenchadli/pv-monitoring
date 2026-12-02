@@ -2,7 +2,7 @@
 PUISSANCE_CRETE = 1500  # kWc
 SEUIL_PR = 0.80  # en dessous : performance faible
 G_STC = 1  # kW/m², éclairement de référence STC
-TARIF_EUR_kWh = 0.08 #tarif CRE
+TARIF_EUR_kWh = 0.08  # tarif CRE
 
 jours = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
 production = [7600.0, 7291.7, 0.0, 7929.2, 7029.2, 8395.8, 8133.3]  # kWh
@@ -40,10 +40,11 @@ def calculer_energie_perdue(pr_hors_panne, irradiation_panne, puissance_crete_kW
     energie_perdue = pr_hors_panne * puissance_crete_kWc * irradiation_panne / G_STC
     return energie_perdue
 
+
 def calculer_impact_euros(energie_kWh, tarif_eur_kWh):
     if energie_kWh is None:
-        return  None
-    prix = energie_kWh*tarif_eur_kWh
+        return None
+    prix = energie_kWh * tarif_eur_kWh
     return prix
 
 
@@ -85,11 +86,12 @@ pr_hors_panne = None
 energie_perdue = None
 
 if sum(irradiation_hors_panne) > 0:
-    pr_hors_panne = calculer_pr(sum(production_hors_panne), sum(irradiation_hors_panne), PUISSANCE_CRETE)
+    pr_hors_panne = calculer_pr(
+        sum(production_hors_panne), sum(irradiation_hors_panne), PUISSANCE_CRETE
+    )
     print("PR hors panne : ", round(pr_hors_panne, 2))
 else:
     print("PR hors panne : non calculable")
-
 
 print("Energie totale : ", round(sum(production), 2), " kWh")
 print("Les jours de PANNE : ", jours_panne)
@@ -100,7 +102,11 @@ energie_perdue = calculer_energie_perdue(
 
 if energie_perdue is not None:
     print("\nEnergie perdue estimée (bonus) : ", round(energie_perdue, 2), " kWh")
-    print("Impact financier estimé : ", round(calculer_impact_euros(energie_perdue,TARIF_EUR_kWh),2)," €")
+    print(
+        "Impact financier estimé : ",
+        round(calculer_impact_euros(energie_perdue, TARIF_EUR_kWh), 2),
+        " €",
+    )
 else:
     print("Energie perdue estimée (bonus) : non calculable")
     print("Impact financier estimé : non calculable")
