@@ -1,22 +1,40 @@
-# Constantes (convention : en MAJUSCULES)
+"""Diagnostic de performance d'une centrale PV : PR, pannes, pertes en kWh et en €."""
+
+import csv
+
 PUISSANCE_CRETE = 1500  # kWc
 SEUIL_PR = 0.80  # en dessous : performance faible
 G_STC = 1  # kW/m², éclairement de référence STC
-TARIF_EUR_kWh = 0.08  # tarif CRE
+TARIF_EUR_kWh = 0.08  # €/kWh, ordre de grandeur des appels d'offres CRE
+CHEMIN_MESURES = "data/mesures_journalieres.csv"
 
-jours = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
-production = [7600.0, 7291.7, 0.0, 7929.2, 7029.2, 8395.8, 8133.3]  # kWh
-irradiation = [5.8, 5.5, 6.1, 6.0, 5.9, 6.4, 6.2]  # kWh/m²
-PR = []
-production_hors_panne = []
-irradiation_hors_panne = []
-jours_panne = []
-nbr_panne = 0
-nbr_faible = 0
-nbr_ok = 0
+
+def convertir_mesure(texte):
+    """Convertit un texte à virgule décimale en nombre, ou None si illisible."""
+    try:
+        texte = texte.replace(",", ".")
+        valeur = float(texte)
+    except ValueError:
+        valeur = None
+    return valeur
+
+
+def lire_mesures(chemin):
+    """Lit le CSV journalier et renvoie les dates, productions et irradiations."""
+    dates = []
+    production = []
+    irradiation = []
+    with open(chemin, encoding="utf-8") as fichier:
+        lecteur = csv.DictReader(fichier, delimiter=";")
+        for ligne in lecteur:
+            dates.append(ligne["date"])
+            production.append(convertir_mesure(ligne["production_kwh"]))
+            irradiation.append(convertir_mesure(ligne["irradiation_kwh_m2"]))
+    return dates, production, irradiation
 
 
 def calculer_pr(energie_kWh, irradiation_kWh_m2, puissance_crete_kWc):
+    """Renvoie le Performance Ratio, ou None si l'irradiation est nulle."""
     if irradiation_kWh_m2 <= 0:
         return None
     pr = G_STC * energie_kWh / (irradiation_kWh_m2 * puissance_crete_kWc)
@@ -24,6 +42,7 @@ def calculer_pr(energie_kWh, irradiation_kWh_m2, puissance_crete_kWc):
 
 
 def classer_jour(production_kWh, irradiation_kWh_m2, pr, seuil_pr):
+    """Renvoie l'état du jour : PANNE, PR faible, OK ou INCONNU."""
     if pr is None:
         return "INCONNU"
     if production_kWh == 0 and irradiation_kWh_m2 > 1:
@@ -35,6 +54,7 @@ def classer_jour(production_kWh, irradiation_kWh_m2, pr, seuil_pr):
 
 
 def calculer_energie_perdue(pr_hors_panne, irradiation_panne, puissance_crete_kWc):
+    """Renvoie l'énergie perdue (kWh) pendant les jours de panne, ou None."""
     if pr_hors_panne is None:
         return None
     energie_perdue = pr_hors_panne * puissance_crete_kWc * irradiation_panne / G_STC
@@ -42,15 +62,25 @@ def calculer_energie_perdue(pr_hors_panne, irradiation_panne, puissance_crete_kW
 
 
 def calculer_impact_euros(energie_kWh, tarif_eur_kWh):
+    """Renvoie la perte financière (€) liée à l'énergie perdue, ou None."""
     if energie_kWh is None:
         return None
     prix = energie_kWh * tarif_eur_kWh
     return prix
 
 
+jours, production, irradiation = lire_mesures(CHEMIN_MESURES)
+PR = []
+production_hors_panne = []
+irradiation_hors_panne = []
+jours_panne = []
+nbr_panne = 0
+nbr_faible = 0
+nbr_ok = 0
+
 if PUISSANCE_CRETE <= 0:
     raise ValueError("PUISSANCE_CRETE doit être positive")
-elif sum(irradiation) == 0:
+if sum(irradiation) == 0:
     raise ValueError("Irradiation nulle sur toute la période")
 
 for i in range(len(production)):
@@ -98,7 +128,8 @@ print("Les jours de PANNE : ", jours_panne)
 
 irradiation_panne = sum(irradiation) - sum(irradiation_hors_panne)
 energie_perdue = calculer_energie_perdue(
-    pr_hors_panne, irradiation_panne, PUISSANCE_CRETE)
+    pr_hors_panne, irradiation_panne, PUISSANCE_CRETE
+)
 
 if energie_perdue is not None:
     print("\nEnergie perdue estimée (bonus) : ", round(energie_perdue, 2), " kWh")
