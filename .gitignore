@@ -1,3 +1,5 @@
 __pycache__/
 .venv/
 .env
+lire_csv.py
+data/releve_datalogger_pv_1500kwc.csv
