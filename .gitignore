@@ -3,3 +3,6 @@ __pycache__/
 .env
 lire_csv.py
 data/releve_datalogger_pv_1500kwc.csv
+data/*2107*
+data/echantillon.csv
+.~lock.*
