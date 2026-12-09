@@ -6,3 +6,5 @@ data/releve_datalogger_pv_1500kwc.csv
 data/*2107*
 data/echantillon.csv
 .~lock.*
+explorer_releve.py
+inspecter.py
