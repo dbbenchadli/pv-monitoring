@@ -3,6 +3,7 @@ certifi==2026.11.20
 charset-normalizer==3.5.3
 comm==0.2.3
 debugpy==1.8.22
+duckdb==2.0.1
 executing==2.3.0
 idna==3.22
 ipykernel==7.4.0
